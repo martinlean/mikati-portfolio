@@ -48,6 +48,7 @@ const PESO: Record<string, number> = {
   cta: 120,
 };
 const VH_POR_TRABALHO = 130;
+const VH_RETRATO = 170;
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ss = (a: number, b: number, v: number) => {
@@ -120,8 +121,14 @@ function HomeImersiva({ cards, emCuradoria }: { cards: CardTrabalho[]; emCurador
   // mapa scroll (vh) ↔ tempo da cena (s)
   const mapa = useMemo(() => {
     let acc = 0;
-    const caps = CHAPTERS.map((c) => {
-      const vh = c.id === "trabalhos" ? Math.max(cards.length, 3) * VH_POR_TRABALHO : PESO[c.id];
+    // "retrato" é um trecho só do site: a cena fica parada em 4,5 s (câmera montada, de frente)
+    // enquanto a foto real do Bernardo assume o lugar da câmera 3D.
+    const base = CHAPTERS.flatMap((c) =>
+      c.id === "montagem" ? [c, { id: "retrato", start: c.end, end: c.end }] : [c]
+    );
+    const caps = base.map((c) => {
+      const vh =
+        c.id === "trabalhos" ? Math.max(cards.length, 3) * VH_POR_TRABALHO : c.id === "retrato" ? VH_RETRATO : PESO[c.id];
       const item = { ...c, vh, de: acc };
       acc += vh;
       return item;
@@ -150,7 +157,7 @@ function HomeImersiva({ cards, emCuradoria }: { cards: CardTrabalho[]; emCurador
       const p = palcoRef.current;
       if (!s || !p) return;
       const c = mapa.caps.find((x) => t < x.end) ?? mapa.caps[mapa.caps.length - 1];
-      const vh = c.de + clamp((t - c.start) / (c.end - c.start)) * c.vh;
+      const vh = c.de + (c.end > c.start ? clamp((t - c.start) / (c.end - c.start)) : 0) * c.vh;
       const total = s.offsetHeight - p.offsetHeight;
       const topo = s.getBoundingClientRect().top + window.scrollY;
       window.scrollTo({ top: topo + (vh / mapa.total) * total + 2, behavior: "smooth" });
@@ -164,6 +171,9 @@ function HomeImersiva({ cards, emCuradoria }: { cards: CardTrabalho[]; emCurador
     let ultimoT = -1;
     let pedido = 0;
     let capVisto = "";
+    let retratoP = 0; // 0..1 dentro do trecho do retrato
+    let ultimoR = -1;
+    let cenaPronta = false;
 
     const tempoDoScroll = () => {
       const s = secaoRef.current;
@@ -172,6 +182,8 @@ function HomeImersiva({ cards, emCuradoria }: { cards: CardTrabalho[]; emCurador
       const total = s.offsetHeight - p.offsetHeight;
       const x = total > 0 ? clamp(-s.getBoundingClientRect().top / total) * mapa.total : 0;
       const c = mapa.caps.find((k) => x < k.de + k.vh) ?? mapa.caps[mapa.caps.length - 1];
+      const r = mapa.caps.find((k) => k.id === "retrato")!;
+      retratoP = clamp((x - r.de) / r.vh);
       return c.start + clamp((x - c.de) / c.vh) * (c.end - c.start);
     };
 
@@ -187,8 +199,9 @@ function HomeImersiva({ cards, emCuradoria }: { cards: CardTrabalho[]; emCurador
     const desenhar = () => {
       pedido = 0;
       const t = tempoDoScroll();
-      if (Math.abs(t - ultimoT) < 0.0004) return;
+      if (Math.abs(t - ultimoT) < 0.0004 && Math.abs(retratoP - ultimoR) < 0.0005) return;
       ultimoT = t;
+      ultimoR = retratoP;
       cena?.render(t);
 
       const o = overlays(t);
@@ -201,13 +214,20 @@ function HomeImersiva({ cards, emCuradoria }: { cards: CardTrabalho[]; emCurador
       mostra("abertura-fundo", 1 - ss(1.0, 1.6, t), -18);
       mostra("abertura-frente", 1 - ss(1.0, 1.6, t), 26);
       mostra("abertura-marca", 1 - ss(1.0, 1.6, t), 26);
-      mostra("quem", janela(1.9, 4.2, t));
+      // retrato: a câmera 3D dá lugar ao Bernardo com a câmera no olho (a lente dele no lugar da lente 3D)
+      const rp = retratoP;
+      const vr = ss(0.0, 0.2, rp) * (1 - ss(0.82, 1.0, rp));
+      mostra("retrato-foto", vr, 28);
+      mostra("retrato-texto", ss(0.12, 0.28, rp) * (1 - ss(0.8, 0.95, rp)));
+      const foto = els.current["retrato-img"];
+      if (foto) foto.style.scale = (1.06 - 0.06 * rp).toFixed(4); // aproximação lenta, quase imperceptível
+      if (cenaPronta && canvasRef.current) canvasRef.current.style.opacity = (1 - vr).toFixed(3);
       mostra("playback", janela(16.0, 19.3, t));
       mostra("lente-aviso", janela(20.7, 21.9, t));
       mostra("trabalhos-topo", janela(24.4, 29.9, t, 0.25), 0);
       mostra("cta", ss(33.3, 34.3, t));
       // véu claro do celular: só sob os textos grafite soltos no cinza (os painéis da anatomia têm caixa própria)
-      const soltos = Math.max(1 - ss(1.0, 1.6, t), janela(1.9, 4.2, t), janela(20.7, 21.9, t), ss(33.3, 34.3, t));
+      const soltos = Math.max(1 - ss(1.0, 1.6, t), vr, janela(20.7, 21.9, t), ss(33.3, 34.3, t));
       if (veuClaroRef.current) veuClaroRef.current.style.opacity = (soltos * o.ground).toFixed(3);
       const dica = els.current["dica"];
       if (dica) dica.style.opacity = (1 - ss(0.1, 0.6, t)).toFixed(3);
@@ -312,6 +332,8 @@ function HomeImersiva({ cards, emCuradoria }: { cards: CardTrabalho[]; emCurador
         ultimoT = -1;
         desenhar();
         canvasRef.current.style.opacity = "1";
+        canvasRef.current.style.transition = "none";
+        cenaPronta = true;
         if (posterRef.current) posterRef.current.style.opacity = "0";
       } catch (erro) {
         console.warn("[ExperienciaHome] cena 3D indisponível, mantendo o pôster", erro);
@@ -477,20 +499,60 @@ function HomeImersiva({ cards, emCuradoria }: { cards: CardTrabalho[]; emCurador
         </div>
 
         {/* 01 montagem */}
-        <div ref={reg("quem")} className={`${painel} md:left-[5vw]`} style={oculto}>
+        {/* 01b retrato de revista: a câmera 3D sai de cena, entra a foto do Bernardo num quadro com cantoneiras */}
+        <div
+          ref={reg("retrato-foto")}
+          className="absolute max-md:top-[7%] max-md:left-1/2 max-md:w-[min(56vw,260px)] max-md:-translate-x-1/2 md:top-1/2 md:left-[12vw] md:w-[min(27vw,400px)] md:-translate-y-1/2"
+          style={oculto}
+        >
+          <figure className="relative">
+            <div className="relative aspect-[4/5] overflow-hidden bg-ui-surface shadow-[0_30px_60px_-20px_rgba(0,0,0,0.45)]">
+              <img
+                ref={(el) => {
+                  els.current["retrato-img"] = el;
+                }}
+                src="/bernardo/retrato-pb.webp"
+                alt="Bernardo Micati fotografando, com a câmera no olho"
+                className="h-full w-full object-cover"
+                loading="lazy"
+              />
+            </div>
+            {/* cantoneiras do visor, em laranja (detalhe pontual da marca) */}
+            <span aria-hidden="true" className="absolute -top-3 -left-3 h-8 w-8 border-t-2 border-l-2 border-brand-orange" />
+            <span aria-hidden="true" className="absolute -top-3 -right-3 h-8 w-8 border-t-2 border-r-2 border-brand-orange" />
+            <span aria-hidden="true" className="absolute -bottom-3 -left-3 h-8 w-8 border-b-2 border-l-2 border-brand-orange" />
+            <span aria-hidden="true" className="absolute -right-3 -bottom-3 h-8 w-8 border-r-2 border-b-2 border-brand-orange" />
+            <figcaption className="mt-5 flex max-md:hidden justify-between font-mono text-[10px] tracking-[0.14em] text-brand-charcoal/70 uppercase">
+              <span>Retrato · P&amp;B</span>
+              <span>MIKATI PROD</span>
+            </figcaption>
+          </figure>
+        </div>
+        <div
+          ref={reg("retrato-texto")}
+          className="absolute max-md:inset-x-6 max-md:bottom-[9vh] md:top-1/2 md:right-[10vw] md:w-[min(38vw,520px)] md:-translate-y-1/2"
+          style={oculto}
+        >
           <p className="flex items-center gap-2 font-mono text-xs tracking-[0.16em] text-brand-charcoal uppercase">
             <i aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand-orange" />
             Quem está por trás
           </p>
           {/* font-family inline: a regra global de h1–h4 (display) vence a classe utilitária */}
-          <h2 className="mt-2 text-[2.6rem] leading-[0.95] font-normal text-brand-charcoal md:text-7xl" style={{ fontFamily: "var(--font-serif)" }}>
+          <h2 className="mt-3 text-[2.6rem] leading-[0.92] font-normal text-brand-charcoal md:text-[5.5rem]" style={{ fontFamily: "var(--font-serif)" }}>
             Bernardo Micati
           </h2>
-          <p className="mt-3 text-[15px] leading-relaxed text-brand-charcoal">
+          <p className="mt-3 font-mono text-[11px] tracking-[0.16em] text-brand-charcoal/80 uppercase">Filmmaker · Editor · Diretor criativo</p>
+          <div aria-hidden="true" className="my-5 h-px w-16 bg-brand-charcoal/40" />
+          <p className="max-w-[46ch] text-[15px] leading-relaxed text-brand-charcoal md:text-base">
             <Proposta>
-              Filmmaker, editor e diretor criativo da MIKATI PROD. Da captação à edição, imagens com identidade para marcas,
-              empresas e especialistas.
+              O trabalho começa antes do REC: entender a pessoa, a marca e o que cada vídeo precisa comunicar. Da captação à
+              edição, imagens com identidade para marcas, empresas e especialistas.
             </Proposta>
+          </p>
+          <p className="mt-5">
+            <Link href="/sobre" className={`${linkSublinhado} text-sm text-brand-charcoal`}>
+              Sobre mim e meu processo
+            </Link>
           </p>
         </div>
 
