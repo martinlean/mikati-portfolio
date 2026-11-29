@@ -59,6 +59,85 @@ export function overlays(t) {
 }
 
 /** Em que capítulo / parada está o tempo t. */
+// ---------- enquadramento (puro, sem WebGL: usado pelo render e pelo teste de área segura) ----------
+const LX = 0.1, LY = -0.03; // centro óptico (lente um pouco à direita, por causa do grip)
+const FRONT = 0.21;
+/** Tela traseira: tamanho do painel com texto e onde ela fica no mundo quando a câmera está de costas. */
+export const SCREEN = { w: 0.72, h: 0.45, local: [0.12, -0.03, -0.241], worldBackZ: 0.241, worldBackX: -0.12 };
+/** Área segura: o que tem texto ocupa no máximo esta fração do quadro (o Reels ainda tem faixas de interface). */
+export const SAFE = { w: 0.86, h: 0.62 };
+
+/**
+ * Distância mínima para um retângulo (largura w, altura h, em unidades da cena) caber na área segura,
+ * para o fov vertical e a proporção do quadro. É ela que impede o corte de texto em 9:16.
+ */
+export function fitDistance(w, h, fovDeg, aspect) {
+  const tv = Math.tan((fovDeg * Math.PI) / 360);
+  const dW = w / SAFE.w / 2 / (tv * aspect);
+  const dH = h / SAFE.h / 2 / tv;
+  return Math.max(dW, dH);
+}
+
+/** Rotação/posição do conjunto no tempo t. */
+export function rigAt(t) {
+  const PI = Math.PI;
+  const ry = track(
+    [[0, -0.75], [1.5, -0.6], [4.5, -0.25], [5.7, 2 * PI + PI / 2], [13.3, 2 * PI + PI / 2], [14.1, 3 * PI], [19.6, 3 * PI], [20.6, 4 * PI], [30.45, 4 * PI], [30.5, 5 * PI], [35.2, 5 * PI + 0.25]],
+    t
+  );
+  const rx = track([[0, 0.28], [4.5, 0.12], [5.7, 0.04], [13.3, 0.04], [14.1, 0], [35.2, 0]], t);
+  const y = track([[0, 0.05], [4.5, 0], [35.2, 0]], t);
+  return { rx, ry, y };
+}
+
+/** Câmera virtual no tempo t para a proporção dada: { pos, look, fov }. */
+export function viewAt(t, aspect) {
+  const portrait = aspect < 1;
+  const w = portrait ? 1.75 : 1; // retrato recua os planos abertos
+  const wm = portrait ? 1.25 : 1; // e um pouco os macros
+  // planos em que a tela traseira (com texto) aparece de frente: distância = a maior entre a desejada e a que cabe
+  const sx = SCREEN.worldBackX, sz = SCREEN.worldBackZ;
+  const tela = (base, fov) => sz + Math.max(base, fitDistance(SCREEN.w, SCREEN.h, fov, aspect));
+  const P = [
+    [0, [0.3, 0.4, 7.0 * w], [0.2, 0.25, 0], 28],
+    [1.5, [0.25, 0.38, 6.4 * w], [0.15, 0.2, 0], 28],
+    [4.5, [0.05, 0.25, 4.3 * w], [0.05, 0.05, 0], 28],
+    [5.7, [0.0, 0.35, 4.0 * w], [0, 0.05, 0], 28],
+    // anatomia: macros de um lado ao outro do corpo (câmera de perfil)
+    [6.15, [0.95, 0.22, 1.05 * wm], [0.55, -0.03, -0.05], 30],
+    [7.25, [0.9, 0.24, 1.0 * wm], [0.55, -0.03, -0.05], 30],
+    [8.15, [0.2, 1.05, -1.0 * wm], [0.02, 0.42, -0.4], 30],
+    [9.25, [0.16, 1.03, -0.98 * wm], [0.02, 0.42, -0.4], 30],
+    [10.15, [-0.2, 1.0, 1.0 * wm], [-0.04, 0.42, 0.28], 30],
+    [11.25, [-0.24, 0.98, 0.98 * wm], [-0.04, 0.42, 0.28], 30],
+    [12.15, [-0.3, 0.02, 1.75 * wm], [0.15, -0.11, 0.7], 30],
+    [13.25, [-0.33, 0.0, 1.7 * wm], [0.15, -0.11, 0.7], 30],
+    // tela traseira (menu do processo) e playback: sempre inteira na área segura
+    [14.15, [sx, -0.03, tela(1.06, 30)], [sx, -0.03, 0.2], 30],
+    [15.25, [sx, -0.03, tela(1.04, 30)], [sx, -0.03, 0.2], 30],
+    [15.7, [sx, -0.03, tela(1.2, 30)], [sx, -0.03, 0.2], 30],
+    [19.5, [sx, -0.03, tela(0.92, 30)], [sx, -0.03, 0.2], 30],
+    // desmontagem: recua de frente, eixo óptico no centro
+    [20.6, [LX, LY + 0.05, 4.6 * w], [LX, LY, -5], 30],
+    [22.2, [LX, LY, 4.2 * Math.min(w, 1.2)], [LX, LY, -5], 30],
+    // mergulho: atravessa os elementos
+    [24.2, [LX, LY, -0.6], [LX, LY, -5.6], 52],
+    // túnel dos trabalhos
+    [30.2, [LX, LY, -11.4], [LX, LY, -16.4], 52],
+    // saída pela traseira: começa com a tela inteira no quadro e recua
+    [30.45, [LX, LY, -11.6], [LX, LY, -16.6], 52],
+    [30.5, [sx, -0.03, tela(0.6, 32)], [sx, -0.03, 0], 32],
+    [33.2, [-0.35, 0.2, Math.max(2.7 * w, tela(2.4, 30))], [-0.12, 0, 0], 30],
+    // contato: a câmera de costas vai para a esquerda do quadro (no retrato, para cima)
+    [35.2, [0.25, 0.15, 3.0 * w], portrait ? [-0.12, -0.3, 0] : [0.55, 0, 0], 30],
+  ];
+  return {
+    pos: track(P.map((k) => [k[0], k[1]]), t),
+    look: track(P.map((k) => [k[0], k[2]]), t),
+    fov: track(P.map((k) => [k[0], k[3]]), t),
+  };
+}
+
 export function chapterAt(t) {
   return CHAPTERS.find((c) => t < c.end) ?? CHAPTERS[CHAPTERS.length - 1];
 }
@@ -462,8 +541,6 @@ export async function createCameraScene(opts) {
   };
   const cyl = (rt, rb, h, seg = 96, open = false) => new THREE.CylinderGeometry(rt, rb, h, seg, 1, open);
   const X90 = [Math.PI / 2, 0, 0];
-  const LX = 0.1, LY = -0.03; // centro óptico (lente um pouco à direita, por causa do grip)
-  const FRONT = 0.21;
   const anchors = {}; // pontos que o site projeta na tela para as etiquetas
 
   // Internos
@@ -556,7 +633,7 @@ export async function createCameraScene(opts) {
   {
     const back = group(
       mesh(new RoundedBoxGeometry(0.8, 0.52, 0.04, 3, 0.015), M.plastic),
-      mesh(new THREE.PlaneGeometry(0.72, 0.45), M.screen, [0, 0, 0.021])
+      mesh(new THREE.PlaneGeometry(SCREEN.w, SCREEN.h), M.screen, [0, 0, 0.021])
     );
     back.position.set(0.12, -0.03, -0.22);
     back.rotation.y = Math.PI;
@@ -650,11 +727,8 @@ export async function createCameraScene(opts) {
 
   // ---------- render(t) ----------
   const tmp = new THREE.Vector3();
-  const isPortrait = () => width / height < 1;
   function render(t) {
     t = clamp(t, 0, DURATION);
-    const w = isPortrait() ? 1.75 : 1; // retrato recua os planos abertos
-    const wm = isPortrait() ? 1.25 : 1; // e um pouco os macros
 
     // montagem (1 = explodida, 0 = montada) e desmontagem (0..1)
     const dis = ease(prog(t, 20.4, 22.0)) * (1 - ease(prog(t, 26, 29)));
@@ -690,7 +764,7 @@ export async function createCameraScene(opts) {
     // porta do cartão abre, cartão desliza
     const door = track([[11.9, 0], [12.4, 1], [13.3, 1], [13.7, 0]], t);
     doorPivot.rotation.y = -1.7 * door;
-    sdCard.position.x = -0.11 - 0.12 * track([[12.2, 0], [12.6, 1], [13.2, 1], [13.6, 0]], t);
+    sdCard.position.x = -0.11 - 0.15 * track([[12.2, 0], [12.6, 1], [13.2, 1], [13.6, 0]], t);
     // diafragma abre no mergulho
     const open = ss(22.5, 23.5, t);
     blades.forEach((b) => {
@@ -699,14 +773,9 @@ export async function createCameraScene(opts) {
     });
 
     // conjunto: giro rápido até o perfil, de costas no playback, de frente na desmontagem, de costas na saída
-    const PI = Math.PI;
-    const ry = track(
-      [[0, -0.75], [1.5, -0.6], [4.5, -0.25], [5.7, 2 * PI + PI / 2], [13.7, 2 * PI + PI / 2], [15.0, 3 * PI], [19.6, 3 * PI], [20.6, 4 * PI], [30.45, 4 * PI], [30.5, 5 * PI], [35.2, 5 * PI + 0.25]],
-      t
-    );
-    const rx = track([[0, 0.28], [4.5, 0.12], [5.7, 0.04], [13.7, 0.04], [15.0, 0], [35.2, 0]], t);
+    const { rx, ry, y: rigY } = rigAt(t);
     rig.rotation.set(rx, ry, 0);
-    rig.position.y = track([[0, 0.05], [4.5, 0], [35.2, 0]], t);
+    rig.position.y = rigY;
     rig.visible = !(t > 24.6 && t < 30.45);
     tunnel.visible = t > 23.0 && t < 30.5;
     // sombra: some na desmontagem e dentro da lente (segue o fundo de estúdio), mais fraca com as peças soltas
@@ -716,45 +785,11 @@ export async function createCameraScene(opts) {
     shadowPivot.visible = sOp > 0.01;
     shadowPivot.rotation.y = ry;
 
-    // câmera virtual
-    const P = [
-      [0, [0.3, 0.4, 7.0 * w], [0.2, 0.25, 0], 28],
-      [1.5, [0.25, 0.38, 6.4 * w], [0.15, 0.2, 0], 28],
-      [4.5, [0.05, 0.25, 4.3 * w], [0.05, 0.05, 0], 28],
-      [5.7, [0.0, 0.35, 4.0 * w], [0, 0.05, 0], 28],
-      // anatomia: macros de um lado ao outro do corpo (câmera de perfil)
-      [6.15, [0.95, 0.22, 1.05 * wm], [0.55, -0.03, -0.05], 30],
-      [7.25, [0.9, 0.24, 1.0 * wm], [0.55, -0.03, -0.05], 30],
-      [8.15, [0.2, 1.05, -1.0 * wm], [0.02, 0.42, -0.4], 30],
-      [9.25, [0.16, 1.03, -0.98 * wm], [0.02, 0.42, -0.4], 30],
-      [10.15, [-0.2, 1.0, 1.0 * wm], [-0.04, 0.42, 0.28], 30],
-      [11.25, [-0.24, 0.98, 0.98 * wm], [-0.04, 0.42, 0.28], 30],
-      [12.15, [-0.35, 0.02, 1.6 * wm], [0.1, -0.1, 0.64], 30],
-      [13.25, [-0.38, 0.0, 1.55 * wm], [0.1, -0.1, 0.64], 30],
-      [14.15, [-0.12, 0.06, 1.3 * wm], [-0.12, -0.03, 0.2], 30],
-      [15.25, [-0.12, 0.06, 1.28 * wm], [-0.12, -0.03, 0.2], 30],
-      // playback: a tela ocupa metade do quadro, aproximação lenta
-      [15.7, [-0.12, 0.05, 1.45 * wm], [-0.12, -0.03, 0.2], 30],
-      [19.5, [-0.12, 0.04, 1.15 * wm], [-0.12, -0.03, 0.2], 30],
-      // desmontagem: recua de frente, eixo óptico no centro
-      [20.6, [LX, LY + 0.05, 4.6 * w], [LX, LY, -5], 30],
-      [22.2, [LX, LY, 4.2 * Math.min(w, 1.2)], [LX, LY, -5], 30],
-      // mergulho: atravessa os elementos
-      [24.2, [LX, LY, -0.6], [LX, LY, -5.6], 52],
-      // túnel dos trabalhos
-      [30.2, [LX, LY, -11.4], [LX, LY, -16.4], 52],
-      // saída pela traseira: começa colado na tela e recua
-      [30.45, [LX, LY, -11.6], [LX, LY, -16.6], 52],
-      [30.5, [-0.12, -0.03, 0.5], [-0.12, -0.03, 0], 32],
-      [33.2, [-0.35, 0.2, 2.7 * w], [-0.12, 0, 0], 30],
-      // contato: a câmera de costas vai para a esquerda do quadro
-      [35.2, [0.25, 0.15, 3.0 * w], isPortrait() ? [-0.12, -0.42, 0] : [0.55, 0, 0], 30],
-    ];
-    const pos = track(P.map((k) => [k[0], k[1]]), t);
-    const look = track(P.map((k) => [k[0], k[2]]), t);
-    view.position.set(...pos);
-    view.lookAt(...look);
-    view.fov = track(P.map((k) => [k[0], k[3]]), t);
+    // câmera virtual (enquadramento puro em viewAt, testado por motion/qa/area-segura.mjs)
+    const v = viewAt(t, width / height);
+    view.position.set(...v.pos);
+    view.lookAt(...v.look);
+    view.fov = v.fov;
     view.aspect = width / height;
     view.updateProjectionMatrix();
 

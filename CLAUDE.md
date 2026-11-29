@@ -11,4 +11,5 @@ Site-portfólio de Bernardo Micati (MIKATI PROD). PRD: `docs/PRD_Portfolio_MIKAT
 - pt-BR em tudo. Nunca inventar clientes, números, depoimentos, papéis ou mídia (PRD 6.7, 12). Texto ainda não aprovado vai em `<Proposta>`.
 - Marca só pelos PNGs de `public/brand/` (sem redesenhar). Laranja `#D9532F` com texto grafite em botões.
 - Tempos da animação mudam em um lugar só (`CHAPTERS`/`STOPS` em camera-scene.js).
+- Nada com texto pode sair da área segura em nenhuma proporção (16:9, 9:16, celular): enquadramentos da cena passam por `fitDistance`/`viewAt` e o teste `npm run qa:area-segura` precisa passar. Vale também para vídeos gerados e montagem no Hypit.
 - Antes de enviar: `npm run lint && npm run build` e conferir a Home no navegador (desktop 1440 e celular 390).
