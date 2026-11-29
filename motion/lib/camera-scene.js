@@ -97,7 +97,11 @@ export function viewAt(t, aspect) {
   const wm = portrait ? 1.25 : 1; // e um pouco os macros
   // planos em que a tela traseira (com texto) aparece de frente: distância = a maior entre a desejada e a que cabe
   const sx = SCREEN.worldBackX, sz = SCREEN.worldBackZ;
-  const tela = (base, fov) => sz + Math.max(base, fitDistance(SCREEN.w, SCREEN.h, fov, aspect));
+  // no retrato a câmera desce no quadro nos planos da tela, deixando a faixa de cima livre para o título
+  const ty = portrait ? 0.18 : -0.03;
+  // com a câmera deslocada do centro da tela, a altura que precisa caber cresce em 2x o deslocamento
+  const oy = Math.abs(ty - -0.03);
+  const tela = (base, fov, o = oy) => sz + Math.max(base, fitDistance(SCREEN.w, SCREEN.h + 2 * o, fov, aspect));
   const P = [
     [0, [0.3, 0.4, 7.0 * w], [0.2, 0.25, 0], 28],
     [1.5, [0.25, 0.38, 6.4 * w], [0.15, 0.2, 0], 28],
@@ -113,10 +117,10 @@ export function viewAt(t, aspect) {
     [12.15, [-0.3, 0.02, 1.75 * wm], [0.15, -0.11, 0.7], 30],
     [13.25, [-0.33, 0.0, 1.7 * wm], [0.15, -0.11, 0.7], 30],
     // tela traseira (menu do processo) e playback: sempre inteira na área segura
-    [14.15, [sx, -0.03, tela(1.06, 30)], [sx, -0.03, 0.2], 30],
-    [15.25, [sx, -0.03, tela(1.04, 30)], [sx, -0.03, 0.2], 30],
-    [15.7, [sx, -0.03, tela(1.2, 30)], [sx, -0.03, 0.2], 30],
-    [19.5, [sx, -0.03, tela(0.92, 30)], [sx, -0.03, 0.2], 30],
+    [14.15, [sx, ty, tela(1.06, 30)], [sx, ty, 0.2], 30],
+    [15.25, [sx, ty, tela(1.04, 30)], [sx, ty, 0.2], 30],
+    [15.7, [sx, ty, tela(1.2, 30)], [sx, ty, 0.2], 30],
+    [19.5, [sx, ty, tela(0.92, 30)], [sx, ty, 0.2], 30],
     // desmontagem: recua de frente, eixo óptico no centro
     [20.6, [LX, LY + 0.05, 4.6 * w], [LX, LY, -5], 30],
     [22.2, [LX, LY, 4.2 * Math.min(w, 1.2)], [LX, LY, -5], 30],
@@ -126,8 +130,8 @@ export function viewAt(t, aspect) {
     [30.2, [LX, LY, -11.4], [LX, LY, -16.4], 52],
     // saída pela traseira: começa com a tela inteira no quadro e recua
     [30.45, [LX, LY, -11.6], [LX, LY, -16.6], 52],
-    [30.5, [sx, -0.03, tela(0.6, 32)], [sx, -0.03, 0], 32],
-    [33.2, [-0.35, 0.2, Math.max(2.7 * w, tela(2.4, 30))], [-0.12, 0, 0], 30],
+    [30.5, [sx, -0.03, tela(0.6, 32, 0)], [sx, -0.03, 0], 32],
+    [33.2, [-0.35, 0.2, Math.max(2.7 * w, tela(2.4, 30, 0.03))], [-0.12, 0, 0], 30],
     // contato: a câmera de costas vai para a esquerda do quadro (no retrato, para cima)
     [35.2, [0.25, 0.15, 3.0 * w], portrait ? [-0.12, -0.3, 0] : [0.55, 0, 0], 30],
   ];
