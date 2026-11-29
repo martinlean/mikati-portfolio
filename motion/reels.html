@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      /* Versão Reels (9:16) da mesma cena: títulos curtos do PRD na faixa segura de cima. */
+      @font-face { font-family: "Space Grotesk"; font-weight: 700; src: url("assets/fonts/space-grotesk-700.woff2") format("woff2"); }
+      @font-face { font-family: "Space Grotesk"; font-weight: 500; src: url("assets/fonts/space-grotesk-500.woff2") format("woff2"); }
+      :root { --orange: #d9532f; --cream: #ece9e2; --black: #0b0b0b; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--black); }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; }
+      #ground { position: absolute; inset: 0; background: #0b0b0b; }
+      #groundFx { position: absolute; inset: 0; background: radial-gradient(1100px 1500px at 50% 52%, #e8653a 0%, var(--orange) 30%, #8a2c14 66%, #2a0c05 100%); }
+      #cam { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
+      #fade { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 50%, #fff 0%, #cdb8ff 30%, #6b4ea8 60%, #0b0b0b 100%); }
+      .title { position: absolute; left: 90px; right: 90px; top: 250px; text-align: center; }
+      .title span { display: block; font-family: "Space Grotesk", Inter, sans-serif; font-weight: 700; font-size: 74px; line-height: 0.98; letter-spacing: -0.02em; color: #fff; text-shadow: 0 4px 30px rgba(0,0,0,.35); }
+      .title.big span { font-size: 118px; letter-spacing: -0.035em; }
+      .title small { display: block; margin-top: 18px; font-family: "IBM Plex Mono", monospace; font-weight: 500; font-size: 30px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--cream); }
+      #logo { position: absolute; left: 50%; top: 150px; width: 300px; margin-left: -150px; }
+      #logo img { width: 100%; height: auto; display: block; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="reels" data-start="0" data-duration="35.2" data-width="1080" data-height="1920">
+      <div id="ground" class="clip" data-start="0" data-duration="35.2" data-track-index="0"><div id="groundFx"></div></div>
+      <canvas id="cam" class="clip" data-start="0" data-duration="35.2" data-track-index="1"></canvas>
+      <div id="fadeHost" class="clip" data-start="0" data-duration="35.2" data-track-index="2" style="position:absolute;inset:0"><div id="fade"></div></div>
+      <div id="t0" class="clip title big" data-start="0.0" data-duration="1.5" data-track-index="3"><span>IMAGENS COM<br>INTENÇÃO.</span></div>
+      <div id="t1" class="clip title " data-start="1.9" data-duration="2.5" data-track-index="4"><span>BERNARDO MICATI<br><small>FILMMAKER &amp; EDITOR</small></span></div>
+      <div id="t2" class="clip title " data-start="6.15" data-duration="1.15" data-track-index="5"><span>DIREÇÃO<br><small>começa antes do REC</small></span></div>
+      <div id="t3" class="clip title " data-start="8.15" data-duration="1.15" data-track-index="6"><span>CAPTAÇÃO · EDIÇÃO<br>CONTEÚDO · FOTOGRAFIA</span></div>
+      <div id="t4" class="clip title " data-start="10.15" data-duration="1.15" data-track-index="7"><span>CORPORATIVO · EVENTOS<br>AUTOMOTIVO · IMOBILIÁRIO<br>LIFESTYLE</span></div>
+      <div id="t5" class="clip title " data-start="12.15" data-duration="1.15" data-track-index="8"><span>TECNOLOGIA ACELERA.<br>CRIATIVIDADE DIRECIONA.</span></div>
+      <div id="t6" class="clip title " data-start="14.15" data-duration="1.2" data-track-index="9"><span>DA IDEIA AO<br>CORTE FINAL.</span></div>
+      <div id="t7" class="clip title " data-start="16.0" data-duration="3.3" data-track-index="10"><span>TRABALHOS<br>SELECIONADOS</span></div>
+      <div id="t8" class="clip title big" data-start="20.6" data-duration="1.4" data-track-index="11"><span>AGORA, OLHE<br>PELA LENTE.</span></div>
+      <div id="logo" class="clip" data-start="33.3" data-duration="1.9" data-track-index="20"><img id="logoImg" src="assets/brand/mikati-prod-branco.png" alt="MIKATI PROD" /></div>
+    </div>
+
+    <script>
+      (function () {
+        var clock = { t: 0 };
+        var host = { clock: clock, render: null };
+        window.__mikatiCam = host;
+        window.__hf = window.__hf || {};
+        window.__hf.buildReady = window.__hf.buildReady || {};
+        window.__hf.buildReady["camera"] = new Promise(function (r) { host.ready = r; });
+        var tl = gsap.timeline({ paused: true });
+        tl.to(clock, { t: 35.2, duration: 35.2, ease: "none", onUpdate: function () { if (host.render) host.render(clock.t); } }, 0);
+        tl.fromTo("#t0 span", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 0.0);
+        tl.to("#t0 span", { opacity: 0, y: -20, duration: 0.3, ease: "power2.in" }, 1.18);
+        tl.fromTo("#t1 span", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 1.9);
+        tl.to("#t1 span", { opacity: 0, y: -20, duration: 0.3, ease: "power2.in" }, 4.08);
+        tl.fromTo("#t2 span", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 6.15);
+        tl.to("#t2 span", { opacity: 0, y: -20, duration: 0.3, ease: "power2.in" }, 6.98);
+        tl.fromTo("#t3 span", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 8.15);
+        tl.to("#t3 span", { opacity: 0, y: -20, duration: 0.3, ease: "power2.in" }, 8.98);
+        tl.fromTo("#t4 span", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 10.15);
+        tl.to("#t4 span", { opacity: 0, y: -20, duration: 0.3, ease: "power2.in" }, 10.98);
+        tl.fromTo("#t5 span", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 12.15);
+        tl.to("#t5 span", { opacity: 0, y: -20, duration: 0.3, ease: "power2.in" }, 12.98);
+        tl.fromTo("#t6 span", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 14.15);
+        tl.to("#t6 span", { opacity: 0, y: -20, duration: 0.3, ease: "power2.in" }, 15.03);
+        tl.fromTo("#t7 span", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 16.0);
+        tl.to("#t7 span", { opacity: 0, y: -20, duration: 0.3, ease: "power2.in" }, 18.98);
+        tl.fromTo("#t8 span", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 20.6);
+        tl.to("#t8 span", { opacity: 0, y: -20, duration: 0.3, ease: "power2.in" }, 21.68);
+        tl.fromTo("#logoImg", { opacity: 0, y: -20 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 33.4);
+        window.__timelines = window.__timelines || {};
+        window.__timelines["reels"] = tl;
+      })();
+    </script>
+
+    <script type="module">
+      import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.184.0/+esm";
+      import { RoomEnvironment } from "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/environments/RoomEnvironment.js/+esm";
+      import { RoundedBoxGeometry } from "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/geometries/RoundedBoxGeometry.js/+esm";
+      import { createCameraScene, overlays } from "./lib/camera-scene.js";
+      const host = window.__mikatiCam;
+      const cam = await createCameraScene({
+        THREE, RoomEnvironment, RoundedBoxGeometry,
+        canvas: document.getElementById("cam"), width: 1080, height: 1920,
+        logoUrl: "assets/brand/mikati-prod-negativo.png",
+      });
+      const ground = document.getElementById("groundFx"), fade = document.getElementById("fade");
+      host.render = (t) => { const o = overlays(t); ground.style.opacity = o.ground; fade.style.opacity = o.flash; cam.render(t); };
+      host.render(host.clock.t);
+      host.ready();
+    </script>
+  </body>
+</html>
