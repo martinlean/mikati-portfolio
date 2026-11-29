@@ -9,6 +9,10 @@
   --ui-black: #0b0b0b;
   --ui-surface: #1c1c1c;
   --ui-muted: #a6a6a6;
+  /* Cinza de estúdio da Home (laranja só como acento). */
+  --studio-light: #cfccc7;
+  --studio: #b4b1ac;
+  --studio-shadow: #8e8b86;
 
   --header-h: 4.5rem;
   --dur-curta: 150ms;
@@ -25,9 +29,13 @@
   --color-ui-black: var(--ui-black);
   --color-ui-surface: var(--ui-surface);
   --color-ui-muted: var(--ui-muted);
+  --color-studio-light: var(--studio-light);
+  --color-studio: var(--studio);
+  --color-studio-shadow: var(--studio-shadow);
 
   --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-instrument-serif), ui-serif, Georgia, serif;
 
   --ease-editorial: var(--ease-editorial);
 }

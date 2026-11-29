@@ -15,7 +15,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CHAPTERS, DURATION, STOPS, overlays } from "../../motion/lib/camera-scene.js";
 import { ContatoBotoes } from "./ContatoBotoes";
-import { botaoPrimario, botaoSecundario, linkSublinhado } from "./estilos";
+import { botaoPrimario, botaoSecundarioClaro, linkSublinhado } from "./estilos";
 import { Proposta } from "./Proposta";
 
 export type CardTrabalho = {
@@ -135,6 +135,8 @@ function HomeImersiva({ cards, emCuradoria }: { cards: CardTrabalho[]; emCurador
   const posterRef = useRef<HTMLDivElement>(null);
   const fundoRef = useRef<HTMLDivElement>(null);
   const flashRef = useRef<HTMLDivElement>(null);
+  const veuClaroRef = useRef<HTMLDivElement>(null);
+  const veuEscuroRef = useRef<HTMLDivElement>(null);
   const tcRef = useRef<HTMLSpanElement>(null);
   const linhaRef = useRef<SVGLineElement>(null);
   const pontoRef = useRef<SVGCircleElement>(null);
@@ -192,14 +194,21 @@ function HomeImersiva({ cards, emCuradoria }: { cards: CardTrabalho[]; emCurador
       const o = overlays(t);
       if (fundoRef.current) fundoRef.current.style.opacity = o.ground.toFixed(3);
       if (flashRef.current) flashRef.current.style.opacity = o.flash.toFixed(3);
+      if (veuEscuroRef.current) veuEscuroRef.current.style.opacity = (1 - o.ground).toFixed(3);
 
       // painéis por capítulo
       mostra("abertura", 1 - ss(1.0, 1.6, t));
+      mostra("abertura-fundo", 1 - ss(1.0, 1.6, t), -18);
+      mostra("abertura-frente", 1 - ss(1.0, 1.6, t), 26);
+      mostra("abertura-marca", 1 - ss(1.0, 1.6, t), 26);
       mostra("quem", janela(1.9, 4.2, t));
       mostra("playback", janela(16.0, 19.3, t));
       mostra("lente-aviso", janela(20.7, 21.9, t));
       mostra("trabalhos-topo", janela(24.4, 29.9, t, 0.25), 0);
       mostra("cta", ss(33.3, 34.3, t));
+      // véu claro do celular: só sob os textos grafite soltos no cinza (os painéis da anatomia têm caixa própria)
+      const soltos = Math.max(1 - ss(1.0, 1.6, t), janela(1.9, 4.2, t), janela(20.7, 21.9, t), ss(33.3, 34.3, t));
+      if (veuClaroRef.current) veuClaroRef.current.style.opacity = (soltos * o.ground).toFixed(3);
       const dica = els.current["dica"];
       if (dica) dica.style.opacity = (1 - ss(0.1, 0.6, t)).toFixed(3);
 
@@ -357,9 +366,19 @@ function HomeImersiva({ cards, emCuradoria }: { cards: CardTrabalho[]; emCurador
           className="absolute inset-0"
           style={{
             background:
-              "radial-gradient(120% 90% at 50% 55%, #e8653a 0%, var(--brand-orange) 30%, #8a2c14 64%, #2a0c05 100%)",
+              "radial-gradient(120% 95% at 50% 46%, var(--studio-light) 0%, var(--studio) 58%, var(--studio-shadow) 100%)",
           }}
         />
+        {/* 00 abertura, camada de trás: palavra cheia ATRÁS da câmera (o canvas é transparente) */}
+        <div
+          ref={reg("abertura-fundo")}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-[25%] text-center select-none md:top-[7%]"
+        >
+          <span className="block font-display text-[21vw] leading-[0.8] font-bold tracking-[-0.05em] text-brand-cream uppercase md:text-[19vw]">
+            Imagens
+          </span>
+        </div>
         <div ref={posterRef} aria-hidden="true" className="pointer-events-none absolute inset-0 transition-opacity duration-500">
           <picture>
             <source media="(max-aspect-ratio: 3/4)" srcSet="/intro/poster-9x16.webp" />
@@ -378,54 +397,96 @@ function HomeImersiva({ cards, emCuradoria }: { cards: CardTrabalho[]; emCurador
           className="pointer-events-none absolute inset-0 opacity-0"
           style={{ background: "radial-gradient(circle at 50% 50%, #fff 0%, #cdb8ff 30%, #6b4ea8 60%, #0b0b0b 100%)" }}
         />
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-black/70 via-black/35 to-transparent md:hidden" />
+        {/* véus do celular: claro no estúdio (texto grafite), escuro dentro da lente (texto creme) */}
+        <div ref={veuClaroRef} aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[42%] bg-gradient-to-t from-studio-light/85 via-studio-light/50 to-transparent md:hidden" />
+        <div ref={veuEscuroRef} aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-black/70 via-black/35 to-transparent opacity-0 md:hidden" />
+
+        {/* 00 abertura, camada da frente: palavra vazada NA FRENTE da câmera. O contorno creme em "difference"
+            fica grafite sobre o cinza e creme sobre o corpo preto: legível nos dois. A marca "proposta" vai numa
+            cópia sem mistura, com o mesmo desenho, para manter a cor laranja. */}
+        <div
+          ref={reg("abertura-frente")}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-[50%] text-center mix-blend-difference select-none md:top-[47%] [&_[title]]:invisible"
+        >
+          <Proposta>
+            <span className="font-display text-[10.4vw] leading-[0.9] font-bold tracking-[-0.035em] uppercase md:text-[9vw] text-transparent [-webkit-text-stroke:1.5px_#ECE9E2] md:[-webkit-text-stroke:2px_#ECE9E2]">
+              Com intenção.
+            </span>
+          </Proposta>
+        </div>
+        <div
+          ref={reg("abertura-marca")}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-[50%] text-center select-none md:top-[47%]"
+        >
+          <Proposta>
+            <span className="invisible font-display text-[10.4vw] leading-[0.9] font-bold tracking-[-0.035em] uppercase md:text-[9vw]">Com intenção.</span>
+          </Proposta>
+        </div>
 
         {/* HUD de visor */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-3 font-mono text-[11px] tracking-[0.12em] text-brand-cream/80 md:inset-6">
-          <span className="absolute top-0 left-0 h-7 w-7 border-t-2 border-l-2 border-brand-cream/70" />
-          <span className="absolute top-0 right-0 h-7 w-7 border-t-2 border-r-2 border-brand-cream/70" />
-          <span className="absolute bottom-0 left-0 h-7 w-7 border-b-2 border-l-2 border-brand-cream/70" />
-          <span className="absolute right-0 bottom-0 h-7 w-7 border-r-2 border-b-2 border-brand-cream/70" />
-          <span className="absolute top-1.5 left-10 flex items-center gap-2">
-            <i className="h-2 w-2 rounded-full bg-[#ff3b2f] shadow-[0_0_8px_#ff3b2f]" />
-            REC
-          </span>
-          <span ref={tcRef} className="absolute top-1.5 right-10 tabular-nums">
+        {/* Creme em "difference": grafite sobre o cinza de estúdio, creme sobre o corpo preto e dentro da lente. */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-3 font-mono text-[11px] tracking-[0.12em] text-brand-cream md:inset-6">
+          <span className="absolute top-0 left-0 h-7 w-7 border-t-2 border-l-2 border-current mix-blend-difference" />
+          <span className="absolute top-0 right-0 h-7 w-7 border-t-2 border-r-2 border-current mix-blend-difference" />
+          <span className="absolute bottom-0 left-0 h-7 w-7 border-b-2 border-l-2 border-current mix-blend-difference" />
+          <span className="absolute right-0 bottom-0 h-7 w-7 border-r-2 border-b-2 border-current mix-blend-difference" />
+          <i className="absolute top-[9px] left-10 h-2 w-2 rounded-full bg-brand-orange shadow-[0_0_8px_#D9532F]" />
+          <span className="absolute top-1.5 left-14 mix-blend-difference">REC</span>
+          <span ref={tcRef} className="absolute top-1.5 right-10 tabular-nums mix-blend-difference">
             00:00:00:00
           </span>
-          <span className="absolute bottom-1.5 left-10 max-md:hidden">ƒ/1.8 · 1/50 · ISO 800 · 24p</span>
+          <span className="absolute bottom-1.5 left-10 mix-blend-difference max-md:hidden">ƒ/1.8 · 1/50 · ISO 800 · 24p</span>
         </div>
 
         {/* linha da etiqueta (anatomia) */}
         <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full">
-          <line ref={linhaRef} stroke="#ECE9E2" strokeWidth="1.2" style={{ opacity: 0 }} />
-          <circle ref={pontoRef} r="5" fill="#ECE9E2" stroke="#D9532F" strokeWidth="2" style={{ opacity: 0 }} />
+          <line ref={linhaRef} stroke="#D9532F" strokeWidth="1.5" style={{ opacity: 0 }} />
+          <circle ref={pontoRef} r="5" fill="#ECE9E2" stroke="#D9532F" strokeWidth="2.5" style={{ opacity: 0 }} />
         </svg>
 
-        {/* 00 abertura */}
-        <div ref={reg("abertura")} className="absolute inset-x-4 bottom-[8vh] md:inset-x-10">
-          <h1 id="intro-titulo" className="font-display text-5xl leading-[0.9] font-bold tracking-[-0.03em] text-brand-white uppercase sm:text-7xl lg:text-[8.5rem]">
-            <Proposta>Imagens com intenção.</Proposta>
-          </h1>
-          <p className="mt-4 font-mono text-xs tracking-[0.22em] text-brand-cream uppercase">Bernardo Micati · Filmmaker &amp; Editor</p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/projetos" className={botaoPrimario.replace("bg-brand-orange", "bg-brand-cream")}>
-              Explorar projetos
-            </Link>
-            <Link href="/contato" className={`${botaoSecundario} border-brand-cream/60 bg-brand-charcoal/20 backdrop-blur-sm`}>
-              Iniciar projeto
-            </Link>
+        {/* 00 abertura: o h1 é o texto inteiro; as palavras gigantes acima são a versão visual (aria-hidden) */}
+        <div
+          ref={reg("abertura")}
+          className="absolute inset-x-4 bottom-[10vh] flex flex-col gap-5 md:inset-x-10 md:bottom-[14vh] md:flex-row md:items-end md:justify-between"
+        >
+          <div>
+            <h1 id="intro-titulo" className="sr-only">
+              <Proposta>Imagens com intenção.</Proposta>
+            </h1>
+            <p className="flex items-center gap-2 font-mono text-[11px] tracking-[0.2em] text-brand-charcoal uppercase">
+              <i aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand-orange" />
+              Filmmaker &amp; Editor
+            </p>
+            <p className="mt-1 font-serif text-4xl leading-none text-brand-charcoal md:text-5xl">Bernardo Micati</p>
           </div>
-          <p ref={reg("dica")} className="mt-6 font-mono text-[11px] tracking-[0.2em] text-brand-cream/80 uppercase max-md:hidden">
-            Role para montar a câmera ↓
-          </p>
+          <div className="md:text-right">
+            <p ref={reg("dica")} className="mb-4 font-mono text-[11px] tracking-[0.2em] text-brand-charcoal uppercase max-md:hidden">
+              Role para montar a câmera ↓
+            </p>
+            <div className="flex flex-wrap gap-3 md:justify-end">
+              <Link href="/projetos" className={botaoPrimario}>
+                Explorar projetos
+              </Link>
+              <Link href="/contato" className={botaoSecundarioClaro}>
+                Iniciar projeto
+              </Link>
+            </div>
+          </div>
         </div>
 
         {/* 01 montagem */}
         <div ref={reg("quem")} className={`${painel} md:left-[5vw]`} style={oculto}>
-          <p className="font-mono text-xs tracking-[0.16em] text-brand-cream/80 uppercase">Quem está por trás</p>
-          <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-brand-white md:text-5xl">Bernardo Micati</h2>
-          <p className="mt-3 text-[15px] leading-relaxed text-brand-white/90">
+          <p className="flex items-center gap-2 font-mono text-xs tracking-[0.16em] text-brand-charcoal uppercase">
+            <i aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand-orange" />
+            Quem está por trás
+          </p>
+          {/* font-family inline: a regra global de h1–h4 (display) vence a classe utilitária */}
+          <h2 className="mt-2 text-[2.6rem] leading-[0.95] font-normal text-brand-charcoal md:text-7xl" style={{ fontFamily: "var(--font-serif)" }}>
+            Bernardo Micati
+          </h2>
+          <p className="mt-3 text-[15px] leading-relaxed text-brand-charcoal">
             <Proposta>
               Filmmaker, editor e diretor criativo da MIKATI PROD. Da captação à edição, imagens com identidade para marcas,
               empresas e especialistas.
@@ -452,10 +513,14 @@ function HomeImersiva({ cards, emCuradoria }: { cards: CardTrabalho[]; emCurador
         })}
 
         {/* 04 playback */}
-        <div ref={reg("playback")} className={`${painel} md:right-[5vw] md:text-right`} style={oculto}>
-          <p className="font-mono text-xs tracking-[0.16em] text-brand-cream/80 uppercase">Na tela da câmera</p>
-          <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-brand-white md:text-5xl">Trabalhos selecionados</h2>
-          <p className="mt-3 text-[15px] leading-relaxed text-brand-white/90">
+        <div
+          ref={reg("playback")}
+          className={`${painel} rounded-sm border border-brand-cream/15 bg-brand-charcoal/75 p-5 backdrop-blur-md md:right-[5vw]`}
+          style={oculto}
+        >
+          <p className="font-mono text-[11px] tracking-[0.14em] text-brand-orange uppercase">Na tela da câmera</p>
+          <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-brand-white md:text-4xl">Trabalhos selecionados</h2>
+          <p className="mt-2 text-[15px] leading-relaxed text-brand-cream/90">
             {emCuradoria
               ? "Em curadoria: os primeiros cases entram aqui assim que forem aprovados."
               : `${cards.length} trabalhos, de segmentos diferentes, com a mesma assinatura.`}
@@ -464,7 +529,7 @@ function HomeImersiva({ cards, emCuradoria }: { cards: CardTrabalho[]; emCurador
 
         {/* 05 desmontagem */}
         <div ref={reg("lente-aviso")} aria-hidden="true" className="absolute inset-x-4 bottom-[10vh] text-center" style={oculto}>
-          <p className="font-display text-3xl font-medium tracking-tight text-brand-white md:text-6xl">Agora, olhe pela lente.</p>
+          <p className="font-display text-3xl font-medium tracking-tight text-brand-charcoal md:text-6xl">Agora, olhe pela lente.</p>
         </div>
 
         {/* 07 trabalhos dentro da óptica */}
@@ -520,20 +585,27 @@ function HomeImersiva({ cards, emCuradoria }: { cards: CardTrabalho[]; emCurador
           className="absolute max-md:inset-x-4 max-md:bottom-[7vh] md:top-1/2 md:right-[6vw] md:w-[min(40vw,520px)] md:-translate-y-1/2"
           style={oculto}
         >
-          <p className="font-mono text-xs tracking-[0.2em] text-brand-cream/80 uppercase">Iniciar um projeto</p>
-          <h2 className="mt-3 font-display text-4xl leading-[0.95] font-bold tracking-tight text-brand-white md:text-6xl">
+          <p className="flex items-center gap-2 font-mono text-xs tracking-[0.2em] text-brand-charcoal uppercase">
+            <i aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand-orange" />
+            Iniciar um projeto
+          </p>
+          <h2 className="mt-3 font-display text-4xl leading-[0.95] font-bold tracking-tight text-brand-charcoal md:text-6xl">
             <Proposta>Tem uma ideia? Vamos transformar em imagem.</Proposta>
           </h2>
-          <ContatoBotoes className="mt-6" mostrarInstagram mensagem="Olá, Bernardo! Vi o portfólio da MIKATI e quero conversar sobre um projeto." />
-          <p className="mt-5 text-sm text-brand-cream/80">
-            <Link href="/sobre" className={linkSublinhado}>
+          <ContatoBotoes className="mt-6" claro mostrarInstagram mensagem="Olá, Bernardo! Vi o portfólio da MIKATI e quero conversar sobre um projeto." />
+          <p className="mt-5 text-sm text-brand-charcoal">
+            <Link href="/sobre" className={`${linkSublinhado} hover:text-black`}>
               Sobre mim e meu processo
             </Link>
           </p>
         </div>
 
         {/* índice dos capítulos */}
-        <nav aria-label="Capítulos da página" className="absolute top-1/2 right-3 z-20 -translate-y-1/2 max-md:hidden">
+        <nav
+          aria-label="Capítulos da página"
+          className="absolute top-1/2 right-3 z-20 -translate-y-1/2 rounded-full bg-brand-charcoal/70 px-2 py-3 backdrop-blur-sm max-md:hidden"
+        >
+          {/* pílula só com os pontos (não cobre os painéis); o nome aparece ao passar o mouse ou no foco */}
           <ol className="grid gap-3">
             {indice.map((i) => (
               <li key={i.id}>
@@ -541,9 +613,11 @@ function HomeImersiva({ cards, emCuradoria }: { cards: CardTrabalho[]; emCurador
                   type="button"
                   onClick={() => scrollParaTempo(i.t)}
                   aria-current={indiceAtivo === i.id ? "step" : undefined}
-                  className="group flex items-center justify-end gap-2 font-mono text-[10px] tracking-[0.14em] text-brand-cream/60 uppercase hover:text-brand-white aria-[current=step]:text-brand-white"
+                  className="group relative flex items-center p-0.5 font-mono text-[10px] tracking-[0.14em] text-brand-cream/60 uppercase hover:text-brand-white aria-[current=step]:text-brand-white"
                 >
-                  <span className="opacity-0 transition-opacity group-hover:opacity-100 group-aria-[current=step]:opacity-100">{i.rotulo}</span>
+                  <span className="pointer-events-none absolute top-1/2 right-full mr-3 -translate-y-1/2 rounded-sm bg-brand-charcoal/85 px-2 py-1 whitespace-nowrap opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                    {i.rotulo}
+                  </span>
                   <i className="h-2 w-2 rounded-full border border-current group-aria-[current=step]:bg-brand-orange group-aria-[current=step]:border-brand-orange" />
                 </button>
               </li>
@@ -554,7 +628,7 @@ function HomeImersiva({ cards, emCuradoria }: { cards: CardTrabalho[]; emCurador
         <button
           type="button"
           onClick={() => scrollParaTempo(antesDosTrabalhos ? capDe("trabalhos").start + 0.15 : DURATION)}
-          className="absolute bottom-4 z-20 rounded-sm border border-brand-cream/50 bg-brand-charcoal/40 px-3 py-2 font-mono text-[11px] tracking-[0.14em] text-brand-cream uppercase backdrop-blur-sm hover:bg-brand-charcoal/70 max-md:right-1/2 max-md:translate-x-1/2 md:right-8 md:bottom-12"
+          className="absolute bottom-4 z-20 rounded-sm border border-brand-cream/30 bg-brand-charcoal/85 px-3 py-2 font-mono text-[11px] tracking-[0.14em] whitespace-nowrap text-brand-cream uppercase backdrop-blur-sm hover:bg-brand-charcoal max-md:right-1/2 max-md:translate-x-1/2 md:right-8 md:bottom-12"
           style={capAtual === "cta" ? { visibility: "hidden" } : undefined}
         >
           {antesDosTrabalhos ? "Pular para os trabalhos ↓" : "Ir para o contato ↓"}
@@ -574,7 +648,12 @@ function HomeEstatica({ cards, emCuradoria }: { cards: CardTrabalho[]; emCurador
         <picture>
           <source media="(max-aspect-ratio: 3/4)" srcSet="/intro/poster-9x16.webp" />
           {/* eslint-disable-next-line @next/next/no-img-element -- pôster com crop próprio via <picture> */}
-          <img src="/intro/poster-16x9.webp" alt="" className="h-[60svh] w-full object-cover" />
+          <img
+            src="/intro/poster-16x9.webp"
+            alt=""
+            className="h-[60svh] w-full object-cover"
+            style={{ background: "radial-gradient(120% 95% at 50% 46%, var(--studio-light) 0%, var(--studio) 58%, var(--studio-shadow) 100%)" }}
+          />
         </picture>
         <div className="mx-auto max-w-5xl px-4 py-12">
           <h1 id="intro-titulo" className="font-display text-5xl leading-[0.9] font-bold text-brand-white uppercase sm:text-7xl">

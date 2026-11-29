@@ -53,7 +53,7 @@ function track(keys, t) {
 
 /** Camadas de fundo (CSS no site, divs no HyperFrames): mesma regra nos dois. */
 export function overlays(t) {
-  const ground = 1 - ss(22.5, 23.8, t) + ss(30.55, 31.2, t); // laranja some dentro da lente e volta na saída
+  const ground = 1 - ss(22.5, 23.8, t) + ss(30.55, 31.2, t); // cinza de estúdio some dentro da lente e volta na saída
   const flash = ss(29.7, 30.45, t) * (1 - ss(30.55, 31.3, t)); // luz do sensor
   return { ground: clamp(ground), flash: clamp(flash) };
 }
@@ -114,7 +114,8 @@ export async function createCameraScene(opts) {
 
   const scene = new THREE.Scene();
 
-  // Ambiente de estúdio: sala escurecida + softboxes brancas + rebatedor laranja (a cor da marca nos reflexos).
+  // Ambiente de estúdio: sala escurecida + softboxes neutras + um rebatedor laranja sutil (acento da marca nos reflexos,
+  // sem deixar o corpo marrom sobre o cinza de estúdio).
   const pmrem = new THREE.PMREMGenerator(renderer);
   const studio = new THREE.Scene();
   const room = new RoomEnvironment();
@@ -126,8 +127,8 @@ export async function createCameraScene(opts) {
   for (const [deg, w, intensity, color] of [
     [-40, 2.2, 6, 0xffffff],
     [130, 3.2, 6, 0xfff0e0],
-    [20, 1.2, 3, ORANGE],
-    [-150, 1.6, 4, ORANGE],
+    [20, 1.2, 3, 0xf4f1ec],
+    [-150, 0.9, 1.6, ORANGE],
   ]) {
     const strip = new THREE.Mesh(
       new THREE.PlaneGeometry(w * 0.6, 7),
@@ -144,7 +145,7 @@ export async function createCameraScene(opts) {
   const key = new THREE.DirectionalLight(0xfff2e6, 2.2);
   key.position.set(-3, 4, 5);
   scene.add(key);
-  const rim = new THREE.DirectionalLight(0xffb08a, 3.0);
+  const rim = new THREE.DirectionalLight(0xffe6d8, 2.6);
   rim.position.set(4, 2, -3);
   scene.add(rim);
   const fill = new THREE.DirectionalLight(0xffffff, 0.5);
@@ -627,6 +628,26 @@ export async function createCameraScene(opts) {
   }
   scene.add(tunnel);
 
+  // ---------- sombra de contato (capítulos de estúdio) ----------
+  // Plano com textura radial sob a câmera: custo zero por quadro (só opacidade e giro acompanham o tempo).
+  const shadowTex = canvasTex(THREE, 256, 256, (g, w, h) => {
+    const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    gr.addColorStop(0, "rgba(20,18,16,0.62)");
+    gr.addColorStop(0.35, "rgba(20,18,16,0.34)");
+    gr.addColorStop(0.7, "rgba(20,18,16,0.08)");
+    gr.addColorStop(1, "rgba(20,18,16,0)");
+    g.fillStyle = gr;
+    g.fillRect(0, 0, w, h);
+  });
+  const shadowMat = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, toneMapped: false });
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.1), shadowMat);
+  shadow.rotation.x = -Math.PI / 2;
+  const shadowPivot = new THREE.Group();
+  shadowPivot.position.y = -0.62;
+  shadowPivot.add(shadow);
+  shadowPivot.renderOrder = -1;
+  scene.add(shadowPivot);
+
   // ---------- render(t) ----------
   const tmp = new THREE.Vector3();
   const isPortrait = () => width / height < 1;
@@ -688,6 +709,12 @@ export async function createCameraScene(opts) {
     rig.position.y = track([[0, 0.05], [4.5, 0], [35.2, 0]], t);
     rig.visible = !(t > 24.6 && t < 30.45);
     tunnel.visible = t > 23.0 && t < 30.5;
+    // sombra: some na desmontagem e dentro da lente (segue o fundo de estúdio), mais fraca com as peças soltas
+    const assembled = 1 - 0.55 * (1 - ease(prog(t, 1.5, 4.5)));
+    const sOp = overlays(t).ground * (1 - clamp(dis * 4)) * assembled;
+    shadowMat.opacity = sOp;
+    shadowPivot.visible = sOp > 0.01;
+    shadowPivot.rotation.y = ry;
 
     // câmera virtual
     const P = [

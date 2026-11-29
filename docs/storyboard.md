@@ -15,5 +15,6 @@ A Home é um plano-sequência guiado pelo scroll. Versão visual completa: `docs
 | 08 Saída | 30,2–33,2 s | 140% | luz do sensor, sai pela traseira | — |
 | 09 Contato | 33,2–35,2 s | 120% | câmera de costas, tela "Vamos criar algo?" | CTA + canais (6.8) |
 
+Paleta (cartaz de estúdio): fundo cinza de estúdio em gradiente radial (#CFCCC7 no centro → #B4B1AC → #8E8B86 nas bordas), grafite #141414 no texto, branco quente #ECE9E2 na palavra cheia, laranja da marca #D9532F só como acento (ponto, anel, botão, numeração). Dentro da lente (mergulho, trabalhos, saída) o fundo continua grafite. Abertura em camadas: "IMAGENS" cheia atrás da câmera, "COM INTENÇÃO." vazada na frente (h1 real em sr-only); nome "Bernardo Micati" em Instrument Serif; legendas técnicas em mono. HUD e contorno da frente em creme com `mix-blend-difference` (grafite no cinza, creme no corpo preto). Sombra de contato suave sob a câmera nos capítulos de estúdio (`camera-scene.js`).
 Fonte única dos tempos: `motion/lib/camera-scene.js` (`CHAPTERS`, `STOPS`, `overlays`). Pesos de rolagem: `PESO` em `src/components/ExperienciaHome.tsx`.
 Sem projetos publicados, playback e túnel mostram os 5 grupos de filtro "Em curadoria" (levam a `/projetos?categoria=…`).
