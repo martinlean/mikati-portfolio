@@ -12,14 +12,14 @@
       #ground { position: absolute; inset: 0; background: #0b0b0b; } #groundFx {
         background: radial-gradient(1200px 900px at 50% 54%, #e8653a 0%, var(--orange) 30%, #8a2c14 66%, #2a0c05 100%); }
       #cam { position: absolute; inset: 0; width: 1920px; height: 1080px; display: block; }
-      #fade { position: absolute; inset: 0; background: var(--black); }
+      #fade { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 50%, #fff 0%, #cdb8ff 30%, #6b4ea8 60%, #0b0b0b 100%); }
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="12" data-width="1920" data-height="1080">
-      <div id="ground" class="clip" data-start="0" data-duration="12" data-track-index="0"><div id="groundFx" style="position:absolute;inset:0"></div></div>
-      <canvas id="cam" class="clip" data-start="0" data-duration="12" data-track-index="1"></canvas>
-      <div id="fadeHost" class="clip" data-start="0" data-duration="12" data-track-index="2" style="position:absolute;inset:0"><div id="fade"></div></div>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="35.2" data-width="1920" data-height="1080">
+      <div id="ground" class="clip" data-start="0" data-duration="35.2" data-track-index="0"><div id="groundFx" style="position:absolute;inset:0"></div></div>
+      <canvas id="cam" class="clip" data-start="0" data-duration="35.2" data-track-index="1"></canvas>
+      <div id="fadeHost" class="clip" data-start="0" data-duration="35.2" data-track-index="2" style="position:absolute;inset:0"><div id="fade"></div></div>
     </div>
 
     <script>
@@ -32,9 +32,7 @@
         window.__hf.buildReady = window.__hf.buildReady || {};
         window.__hf.buildReady["camera"] = new Promise(function (r) { host.ready = r; });
         var tl = gsap.timeline({ paused: true });
-        tl.to(clock, { t: 12, duration: 12, ease: "none", onUpdate: function () { if (host.render) host.render(clock.t); } }, 0);
-        tl.fromTo("#groundFx", { opacity: 1 }, { opacity: 0, duration: 2.2, ease: "power2.in" }, 9.2);
-        tl.fromTo("#fade", { opacity: 0 }, { opacity: 0.85, duration: 0.6, ease: "power2.in" }, 11.4);
+        tl.to(clock, { t: 35.2, duration: 35.2, ease: "none", onUpdate: function () { if (host.render) host.render(clock.t); } }, 0);
         window.__timelines = window.__timelines || {};
         window.__timelines["main"] = tl;
       })();
@@ -44,14 +42,16 @@
       import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.184.0/+esm";
       import { RoomEnvironment } from "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/environments/RoomEnvironment.js/+esm";
       import { RoundedBoxGeometry } from "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/geometries/RoundedBoxGeometry.js/+esm";
-      import { createCameraScene } from "./lib/camera-scene.js";
+      import { createCameraScene, overlays } from "./lib/camera-scene.js";
       const host = window.__mikatiCam;
       const cam = await createCameraScene({
         THREE, RoomEnvironment, RoundedBoxGeometry,
         canvas: document.getElementById("cam"), width: 1920, height: 1080,
         logoUrl: "assets/brand/mikati-prod-negativo.png",
       });
-      host.render = cam.render;
+      // fundo laranja e luz do sensor seguem a mesma regra do site (overlays em camera-scene.js)
+      const ground = document.getElementById("groundFx"), fade = document.getElementById("fade");
+      host.render = (t) => { const o = overlays(t); ground.style.opacity = o.ground; fade.style.opacity = o.flash; cam.render(t); };
       host.render(host.clock.t);
       host.ready();
     </script>
