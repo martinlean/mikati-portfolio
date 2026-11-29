@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AInserir } from "@/components/AInserir";
 import { Proposta } from "@/components/Proposta";
+import { RetratoQuadro } from "@/components/RetratoQuadro";
 import { Secao } from "@/components/Secao";
 import { botaoPrimario } from "@/components/estilos";
 
@@ -25,7 +26,12 @@ export default function SobrePage() {
 
       <Secao id="historia" numero="01" rotulo="História pessoal">
         <div className="grid gap-10 md:grid-cols-[5fr_7fr] md:items-start">
-          <AInserir rotulo="Retrato fotográfico autêntico de Bernardo" proporcao="4:5" />
+          <RetratoQuadro
+            src="/bernardo/gimbal-pb.webp"
+            alt="Bernardo Micati operando uma câmera num estabilizador gimbal"
+            legenda="Em set · gimbal"
+            className="mx-auto w-[calc(100%-1.5rem)] max-w-md md:mx-0 md:w-full"
+          />
           <div className="space-y-6 text-lg leading-relaxed text-brand-cream/90">
             <blockquote className="border-l-2 border-brand-orange pl-5">
               <p>
