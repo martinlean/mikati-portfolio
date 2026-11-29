@@ -1,0 +1,8 @@
+<?svml using="@hypit/recipe@1"?>
+<sheet version="1">
+  film.main { background: #8D8F9C; }
+  text.titulo { size: 84; weight: 700; }
+  text.titulo-v { size: 104; weight: 700; }
+  text.legenda { size: 26; weight: 500; }
+  text.legenda-v { size: 32; weight: 500; }
+</sheet>

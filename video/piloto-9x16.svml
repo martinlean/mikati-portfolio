@@ -1,0 +1,89 @@
+<?svml using="@hypit/markup@1"?>
+<svml>
+  <import as="asset" from="@hypit/media@1"/>
+  <import as="mediaop" from="@hypit/media-operations@1"/>
+  <import as="time" from="@hypit/timeline-author@1"/>
+  <import as="space" from="@hypit/spatial@1"/>
+  <import as="visual" from="@hypit/visual-track@1"/>
+  <import as="copy" from="@hypit/text@1"/>
+  <import as="typo" from="@hypit/text-fine@1"/>
+  <import as="film" from="@hypit/film@1"/>
+  <import as="html" from="@hypit/html-video@1"/>
+  <import as="look" source="./piloto.svs"/>
+
+  <!-- Piloto MIKATI: take de montagem (Seedance 2.0, 1º e último quadro) + tipografia editorial -->
+  <asset:Video id="t1" src="./assets/piloto/t1-montagem-9x16.mp4"/>
+  <asset:Image id="logo" src="./assets/brand/mikati-prod-positivo.png"/>
+  <space:Extent id="logo-ext" width="2048" height="624"/>
+
+  <time:Clock id="clock" frame-rate="24"/>
+  <mediaop:Normalize id="t1-media" source={t1} clock={clock} video="primary-moving" audio="none" span-authority="video"/>
+
+  <time:Timeline id="program" clock={clock} end="t1.end">
+    <time:Window id="t1" from="start" for={t1-media.extent}/>
+    <time:Window id="titulo" from="8f" until="77f"/>
+    <time:Window id="legenda" from="86f" until="t1.end"/>
+    <time:Window id="marca" from="130f" until="t1.end"/>
+  </time:Timeline>
+
+  <!-- Área segura do Reels: textos entre 13% e 79% da altura (faixas de interface livres) -->
+  <space:Canvas id="canvas" width="1080" height="1920"/>
+  <space:Frame id="full" within={canvas.bounds} left="0%" top="0%" right="100%" bottom="100%"/>
+  <space:Frame id="titulo-frame" within={canvas.bounds} left="8%" top="14%" right="92%" bottom="21%"/>
+  <space:Frame id="titulo2-frame" within={canvas.bounds} left="8%" top="21%" right="92%" bottom="28%"/>
+  <space:Frame id="legenda-frame" within={canvas.bounds} left="8%" top="68%" right="92%" bottom="72%"/>
+  <space:Frame id="marca-frame" within={canvas.bounds} left="30%" top="73%" right="70%" bottom="79%"/>
+
+  <visual:Motion id="aparece">
+    <visual:Pose at="start" opacity="0"/>
+    <visual:Pose at="8f" opacity="1"/>
+    <visual:Pose at="end-8f" opacity="1"/>
+    <visual:Pose at="end" opacity="0"/>
+  </visual:Motion>
+  <visual:Motion id="aparece-fica">
+    <visual:Pose at="start" opacity="0"/>
+    <visual:Pose at="10f" opacity="1"/>
+    <visual:Pose at="end" opacity="1"/>
+  </visual:Motion>
+
+  <visual:Track id="picture" timeline={program.timeline}>
+    <visual:Clip id="clip1" media={t1-media.media} during={program.t1} frame={full} z="10" fit="cover"/>
+    <visual:Clip id="marca" image={logo} extent={logo-ext} during={program.marca} frame={marca-frame} z="30" fit="contain" motion={aparece-fica}/>
+  </visual:Track>
+
+  <asset:Font id="display" src="./assets/fonts/SpaceGrotesk-700.ttf" weight="700" style="normal"/>
+  <asset:Font id="texto" src="./assets/fonts/SpaceGrotesk-500.ttf" weight="500" style="normal"/>
+  <typo:Style id="titulo-style" recipe={look.text.titulo-v} font={display}>
+    <typo:Fill color="#141414"/>
+  </typo:Style>
+  <typo:Style id="legenda-style" recipe={look.text.legenda-v} font={texto}>
+    <typo:Fill color="#141414"/>
+  </typo:Style>
+  <typo:Motion id="titulo-mov">
+    <typo:ItemKeyframe at="0" y="24" opacity="0"/>
+    <typo:ItemKeyframe at="10" y="0" opacity="1"/>
+    <typo:ItemKeyframe at="58" y="0" opacity="1"/>
+    <typo:ItemKeyframe at="68" y="-12" opacity="0"/>
+  </typo:Motion>
+  <typo:Motion id="legenda-mov">
+    <typo:ItemKeyframe at="0" y="12" opacity="0"/>
+    <typo:ItemKeyframe at="12" y="0" opacity="1"/>
+  </typo:Motion>
+  <copy:Value id="titulo-copy">IMAGENS COM</copy:Value>
+  <copy:Value id="titulo2-copy">INTENÇÃO.</copy:Value>
+  <copy:Value id="legenda-copy">SONY FX30 · TAMRON 70–180 MM F/2.8</copy:Value>
+  <typo:Flow id="titulo" timeline={program.timeline} content={titulo-copy} within={titulo-frame} style={titulo-style}
+    z="40" align="center" block-align="center" during={program.titulo} motion={titulo-mov}/>
+  <typo:Flow id="titulo2" timeline={program.timeline} content={titulo2-copy} within={titulo2-frame} style={titulo-style}
+    z="40" align="center" block-align="center" during={program.titulo} motion={titulo-mov}/>
+  <typo:Flow id="legenda" timeline={program.timeline} content={legenda-copy} within={legenda-frame} style={legenda-style}
+    z="40" align="center" block-align="center" during={program.legenda} motion={legenda-mov}/>
+
+  <film:Film id="main" canvas={canvas.canvas} timeline={program.timeline} appearance={look.film.main}>
+    <film:Track source={picture.visual}/>
+    <film:Track source={titulo.visual}/>
+    <film:Track source={titulo2.visual}/>
+    <film:Track source={legenda.visual}/>
+  </film:Film>
+  <html:Video id="final" composition={main.composition} timeline={program.timeline}/>
+</svml>
