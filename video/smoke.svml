@@ -1,0 +1,68 @@
+<?svml using="@hypit/markup@1"?>
+<svml>
+  <import as="asset" from="@hypit/media@1"/>
+  <import as="mediaop" from="@hypit/media-operations@1"/>
+  <import as="time" from="@hypit/timeline-author@1"/>
+  <import as="space" from="@hypit/spatial@1"/>
+  <import as="visual" from="@hypit/visual-track@1"/>
+  <import as="copy" from="@hypit/text@1"/>
+  <import as="typo" from="@hypit/text-fine@1"/>
+  <import as="film" from="@hypit/film@1"/>
+  <import as="html" from="@hypit/html-video@1"/>
+  <import as="look" source="./smoke.svs"/>
+
+  <!-- Takes prontos (trocar aqui) -->
+  <asset:Video id="take01" src="./assets/smoke/take01.mp4"/>
+  <asset:Video id="take02" src="./assets/smoke/take02.mp4"/>
+
+  <time:Clock id="clock" frame-rate="24"/>
+  <mediaop:Normalize id="take01-media" source={take01} clock={clock}
+    video="primary-moving" audio="none" span-authority="video"/>
+  <mediaop:Normalize id="take02-media" source={take02} clock={clock}
+    video="primary-moving" audio="none" span-authority="video"/>
+
+  <!-- Duração = soma real dos takes (4,5 s + 5 s = 9,5 s). Dissolução de 3 quadros na emenda:
+       take02 entra 3 quadros antes do fim do take01, segurando o seu quadro 0 enquanto sobe a opacidade. -->
+  <time:Timeline id="program" clock={clock} end="take02.end">
+    <time:Window id="take01" from="start" for={take01-media.extent}/>
+    <time:Window id="take02" from="take01.end" for={take02-media.extent}/>
+    <time:Window id="take02-in" from="take01.end-3f" until="take02.end"/>
+    <time:Window id="title" from="start" for="2s"/>
+  </time:Timeline>
+
+  <space:Canvas id="canvas" width="1920" height="1080"/>
+  <space:Frame id="full" within={canvas.bounds} left="0%" top="0%" right="100%" bottom="100%"/>
+  <space:Frame id="title-frame" within={canvas.bounds} left="10%" top="70%" right="90%" bottom="90%"/>
+
+  <visual:Motion id="dissolve-in">
+    <visual:Pose at="start" opacity="0"/>
+    <visual:Pose at="3f" opacity="1"/>
+    <visual:Pose at="end" opacity="1"/>
+  </visual:Motion>
+
+  <visual:Track id="picture" timeline={program.timeline}>
+    <visual:Clip id="clip01" media={take01-media.media} during={program.take01}
+      frame={full} z="10" fit="cover"/>
+    <visual:Clip id="clip02" media={take02-media.media} during={program.take02-in}
+      frame={full} z="20" fit="cover" motion={dissolve-in}>
+      <visual:Map target-from="start" target-until="3f" source-at="start" rate="0"/>
+      <visual:Map target-from="3f" target-at="3f" source-at="start" rate="1"/>
+    </visual:Clip>
+  </visual:Track>
+
+  <asset:Font id="title-font" src="./assets/fonts/Inter-SemiBold.otf" weight="600" style="normal"/>
+  <typo:Style id="title-style" recipe={look.text.title} font={title-font}>
+    <typo:Fill color="#FFFFFF"/>
+    <typo:Shadow color="#000000AA" x="0" y="4" blur="16"/>
+  </typo:Style>
+  <copy:Value id="title-copy">MIKATI · teste</copy:Value>
+  <typo:Flow id="title" timeline={program.timeline} content={title-copy}
+    within={title-frame} style={title-style} z="40" align="center" block-align="center"
+    during={program.title}/>
+
+  <film:Film id="main" canvas={canvas.canvas} timeline={program.timeline} appearance={look.film.main}>
+    <film:Track source={picture.visual}/>
+    <film:Track source={title.visual}/>
+  </film:Film>
+  <html:Video id="final" composition={main.composition} timeline={program.timeline}/>
+</svml>

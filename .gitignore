@@ -40,3 +40,8 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 !.env.example
+video/.hypit/
+video/out/
+video/assets/smoke/
+video/node_modules/
+motion/.hyperframes/
