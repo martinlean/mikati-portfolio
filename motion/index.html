@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root { --orange: #d9532f; --charcoal: #141414; --black: #0b0b0b; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--black); }
+      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+      #ground { position: absolute; inset: 0; background: #0b0b0b; } #groundFx {
+        background: radial-gradient(1200px 900px at 50% 54%, #e8653a 0%, var(--orange) 30%, #8a2c14 66%, #2a0c05 100%); }
+      #cam { position: absolute; inset: 0; width: 1920px; height: 1080px; display: block; }
+      #fade { position: absolute; inset: 0; background: var(--black); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="12" data-width="1920" data-height="1080">
+      <div id="ground" class="clip" data-start="0" data-duration="12" data-track-index="0"><div id="groundFx" style="position:absolute;inset:0"></div></div>
+      <canvas id="cam" class="clip" data-start="0" data-duration="12" data-track-index="1"></canvas>
+      <div id="fadeHost" class="clip" data-start="0" data-duration="12" data-track-index="2" style="position:absolute;inset:0"><div id="fade"></div></div>
+    </div>
+
+    <script>
+      (function () {
+        // relógio único: a cena 3D desenha render(clock.t); o fundo escurece no mergulho
+        var clock = { t: 0 };
+        var host = { clock: clock, render: null };
+        window.__mikatiCam = host;
+        window.__hf = window.__hf || {};
+        window.__hf.buildReady = window.__hf.buildReady || {};
+        window.__hf.buildReady["camera"] = new Promise(function (r) { host.ready = r; });
+        var tl = gsap.timeline({ paused: true });
+        tl.to(clock, { t: 12, duration: 12, ease: "none", onUpdate: function () { if (host.render) host.render(clock.t); } }, 0);
+        tl.fromTo("#groundFx", { opacity: 1 }, { opacity: 0, duration: 2.2, ease: "power2.in" }, 9.2);
+        tl.fromTo("#fade", { opacity: 0 }, { opacity: 0.85, duration: 0.6, ease: "power2.in" }, 11.4);
+        window.__timelines = window.__timelines || {};
+        window.__timelines["main"] = tl;
+      })();
+    </script>
+
+    <script type="module">
+      import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.184.0/+esm";
+      import { RoomEnvironment } from "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/environments/RoomEnvironment.js/+esm";
+      import { RoundedBoxGeometry } from "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/geometries/RoundedBoxGeometry.js/+esm";
+      import { createCameraScene } from "./lib/camera-scene.js";
+      const host = window.__mikatiCam;
+      const cam = await createCameraScene({
+        THREE, RoomEnvironment, RoundedBoxGeometry,
+        canvas: document.getElementById("cam"), width: 1920, height: 1080,
+        logoUrl: "assets/brand/mikati-prod-negativo.png",
+      });
+      host.render = cam.render;
+      host.render(host.clock.t);
+      host.ready();
+    </script>
+  </body>
+</html>

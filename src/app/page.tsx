@@ -6,7 +6,7 @@ import { EstadoVazio } from "@/components/EstadoVazio";
 import { ProjetoCard } from "@/components/ProjetoCard";
 import { Proposta } from "@/components/Proposta";
 import { Secao } from "@/components/Secao";
-import { botaoPrimario, botaoSecundario, linkSublinhado } from "@/components/estilos";
+import { linkSublinhado } from "@/components/estilos";
 import { getFeaturedProjects } from "@/content";
 
 export default function Home() {
@@ -14,29 +14,8 @@ export default function Home() {
 
   return (
     <>
-      {/* #intro — a animação da câmera ocupa este espaço; o texto abaixo continua legível sem ela. */}
-      <section id="intro" aria-labelledby="intro-titulo" className="relative isolate overflow-hidden">
-        <CameraIntro />
-        <div className="mx-auto flex min-h-[calc(100svh-var(--header-h))] max-w-7xl flex-col justify-end px-4 pt-24 pb-16 sm:px-6 lg:px-10">
-          <h1 id="intro-titulo" className="max-w-5xl text-5xl leading-[0.95] font-medium uppercase sm:text-7xl lg:text-8xl">
-            <Proposta>Imagens com intenção.</Proposta>
-          </h1>
-          <p className="mt-6 text-sm tracking-[0.25em] text-ui-muted uppercase">
-            <Proposta>Bernardo Micati · Filmmaker &amp; Editor</Proposta>
-          </p>
-          <div className="mt-10 flex flex-wrap gap-3">
-            <Link href="/projetos" className={botaoPrimario}>
-              Explorar projetos
-            </Link>
-            <Link href="/contato" className={botaoSecundario}>
-              Iniciar projeto
-            </Link>
-          </div>
-          <a href="#trabalhos" className="mt-16 self-start text-xs tracking-[0.25em] text-ui-muted uppercase hover:text-brand-cream">
-            Rolar para os trabalhos ↓
-          </a>
-        </div>
-      </section>
+      {/* #intro — abertura com a câmera 3D (h1, CTAs e apresentação ficam dentro dela). */}
+      <CameraIntro />
 
       <Secao id="trabalhos" numero="01" rotulo="Trabalhos selecionados" titulo="Trabalhos selecionados">
         {destaques.length === 0 ? (
